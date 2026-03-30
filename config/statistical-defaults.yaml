@@ -1,0 +1,98 @@
+# Statistical Analysis Defaults
+# The statistician agent uses these defaults unless the experiment design requires deviation.
+
+significance:
+  alpha: 0.05                    # Type I error rate (two-tailed unless stated otherwise)
+  power_target: 0.80             # Minimum acceptable statistical power
+  power_preferred: 0.90          # Preferred power for well-funded studies
+
+effect_sizes:
+  # Conventions (Cohen's d unless otherwise noted)
+  small: 0.2
+  medium: 0.5
+  large: 0.8
+  # Default: use effect size from most relevant published study
+  # If no prior data: use medium effect size with conservative power (0.90)
+
+multiple_comparisons:
+  default_strategy: "Benjamini-Hochberg FDR"    # For exploratory studies
+  confirmatory_strategy: "Bonferroni"            # For confirmatory/pre-registered studies
+  # FDR threshold for exploratory
+  fdr_threshold: 0.10
+  # Note: Bonferroni is very conservative — justify if using for >5 comparisons
+
+normality_testing:
+  test: "Shapiro-Wilk"           # Use for n < 50 per group
+  large_sample_test: "D'Agostino-Pearson"  # Use for n >= 50
+  alpha: 0.05
+  note: "If p < 0.05 for normality, use non-parametric alternative or report both"
+
+variance_homogeneity:
+  test: "Levene's test"
+  alpha: 0.05
+  note: "If heteroscedastic, use Welch's t-test (not Student's) for two-group comparisons"
+
+missing_data:
+  anticipated_rate_threshold: 0.05   # If missing < 5%, complete case analysis acceptable
+  moderate_missing_rate: 0.20        # 5-20%: multiple imputation (mice package in R)
+  high_missing_rate: 0.20            # >20%: sensitivity analysis required, note as limitation
+  default_mechanism_assumption: MAR  # Missing at Random (most common defensible assumption)
+
+continuous_outcomes:
+  two_groups_normal: "Student's t-test (equal variance) or Welch's t-test (unequal variance)"
+  two_groups_nonnormal: "Mann-Whitney U test"
+  multiple_groups_normal: "One-way ANOVA with post-hoc Tukey HSD"
+  multiple_groups_nonnormal: "Kruskal-Wallis with Dunn's post-hoc"
+  repeated_measures_normal: "Repeated measures ANOVA or linear mixed model"
+  repeated_measures_nonnormal: "Friedman test with Wilcoxon signed-rank post-hoc"
+
+categorical_outcomes:
+  two_groups: "Chi-square test (n >= 5 per cell) or Fisher's exact test (n < 5)"
+  multiple_groups: "Chi-square test of independence"
+  proportions: "Two-proportion z-test"
+
+survival_analysis:
+  primary_test: "Log-rank test"
+  multivariable: "Cox proportional hazards regression"
+  assumption_check: "Schoenfeld residuals for proportional hazards"
+
+correlation:
+  normal: "Pearson r"
+  nonnormal: "Spearman rho"
+  report_both: "r and p-value with 95% CI"
+
+regression:
+  linear: "Check: linearity, normality of residuals, homoscedasticity, independence"
+  logistic: "Check: linearity of log-odds, influential outliers (Cook's distance)"
+  minimum_events_per_variable: 10   # Events-per-variable rule for logistic regression
+
+reporting_standards:
+  p_values: "Exact values (e.g., p = 0.032), never just p < 0.05"
+  effect_sizes: "Always report with 95% confidence intervals"
+  sample_sizes: "N per group and total N in every analysis"
+  test_statistics: "Report t, F, chi-square, U, H, etc. with degrees of freedom"
+  format_template: "mean ± SD or median [IQR] for descriptives; [test] = [value], p = [value], [ES] = [value] [95% CI]"
+
+software:
+  primary: "R"
+  version: "4.3.0 or later"
+  packages:
+    - { name: "stats", use: "base statistical tests" }
+    - { name: "ggplot2", version: "3.4.x", use: "data visualization" }
+    - { name: "dplyr", version: "1.1.x", use: "data manipulation" }
+    - { name: "mice", version: "3.16.x", use: "multiple imputation" }
+    - { name: "survival", version: "3.5.x", use: "survival analysis" }
+    - { name: "lme4", version: "1.1.x", use: "linear mixed models" }
+    - { name: "emmeans", version: "1.8.x", use: "post-hoc comparisons" }
+    - { name: "pwr", version: "1.3.x", use: "power calculations" }
+    - { name: "rstatix", version: "0.7.x", use: "pipe-friendly statistics" }
+  secondary: "Python (scipy, statsmodels, pandas, matplotlib) if team preference"
+  version_pin: true    # Always pin exact package versions for reproducibility
+
+visualization_defaults:
+  show_individual_points: true   # Always overlay individual data points on bar/box plots
+  error_bars: "SD for normally distributed; IQR for non-normal"
+  color_scheme: "colorblind-safe (RColorBrewer: Set2 or viridis)"
+  figure_size: "174mm wide (single column: 85mm) at 300 DPI"
+  statistical_annotation: "significance brackets with exact p-values"
+  include_sample_size: true   # n = X on or near each group

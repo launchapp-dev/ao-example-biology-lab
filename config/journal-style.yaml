@@ -1,0 +1,78 @@
+# Target Journal Formatting Configuration
+# Default: Cell Reports Medicine (open-access, broad biomedical audience)
+# Change this to match your target submission venue
+
+journal:
+  name: "Cell Reports Medicine"
+  publisher: "Cell Press"
+  scope: "Translational biomedical research with clinical relevance"
+  impact_factor: 14.3
+
+word_limits:
+  abstract: 250       # words (structured)
+  introduction: 700   # words
+  methods: 900        # words (no limit in some journals, use this as guide)
+  results: 1200       # words
+  discussion: 800     # words
+  total_text: 7000    # words excluding abstract and references
+  title: 20           # words
+
+abstract_structure:
+  required_sections:
+    - Background
+    - Objectives
+    - Methods
+    - Anticipated Results
+    - Conclusions
+  format: structured   # structured | unstructured
+
+citation_style: numbered   # numbered (e.g., [1]) | author-year (e.g., Smith et al., 2023)
+citation_format: |
+  Numbered references in order of appearance in text.
+  Format: Authors (last, initials). Title. Journal Abbrev. Year;Volume(Issue):Pages. DOI.
+  Example: Smith J, Doe A, Chen L. Gut microbiome modulates checkpoint inhibitor response.
+           Nat Med. 2023;29(4):892-901. https://doi.org/10.1038/s41591-023-02214-6
+
+figure_requirements:
+  max_main_figures: 7
+  max_supplemental_figures: 20
+  resolution_dpi: 300
+  format: TIFF or EPS preferred; PDF accepted
+  panel_label_font_size: 10pt bold
+  figure_legend_location: below_figure
+
+table_requirements:
+  max_main_tables: 4
+  format: editable (Word table or LaTeX), not image
+
+statistical_reporting:
+  required_elements:
+    - exact p-values (not just p < 0.05)
+    - effect sizes with confidence intervals
+    - sample sizes per group
+    - statistical test name
+    - software version
+  preferred_format: "mean ± SD (n = X; p = Y; effect size Z [95% CI: A-B])"
+
+section_requirements:
+  introduction:
+    - Clinical/biological context
+    - Specific knowledge gap
+    - Hypothesis statement
+    - Study approach summary
+  methods:
+    - Ethics statement (first subsection)
+    - Study design and participants/model systems
+    - Experimental procedures (numbered protocols)
+    - Statistical analysis (last subsection, reference analysis plan)
+  discussion:
+    - Principal findings (first paragraph)
+    - Contextualization with existing literature
+    - Limitations (explicitly labeled subsection)
+    - Clinical/translational implications
+    - Future directions
+
+data_availability:
+  raw_data: "Must be deposited in publicly accessible repository"
+  code: "Analysis code in GitHub; link in Data Availability Statement"
+  statement_required: true

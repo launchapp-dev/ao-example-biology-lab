@@ -1,0 +1,52 @@
+default_workflow_ref: biology-research
+
+workflows:
+  - id: biology-research
+    name: "Full Research Pipeline"
+    description: "Complete pipeline from literature review through manuscript draft — includes manual researcher approval gate, methodology review with rework loop, and peer review with rework loop"
+    phases:
+      - literature-search
+      - literature-synthesize
+      - generate-hypotheses
+      - researcher-approval
+      - design-experiment
+      - statistical-plan
+      - methodology-review:
+          on_verdict:
+            rework:
+              target: design-experiment
+            fail:
+              target: generate-hypotheses
+          max_rework_attempts: 3
+      - draft-paper
+      - peer-review:
+          on_verdict:
+            rework:
+              target: draft-paper
+            fail:
+              target: generate-hypotheses
+          max_rework_attempts: 2
+      - compile-package
+    post_success:
+      merge:
+        strategy: squash
+        target_branch: main
+        create_pr: true
+        auto_merge: true
+        cleanup_worktree: true
+
+  - id: quick-review
+    name: "Literature Review Only"
+    description: "Fast track — just literature search and synthesis, no experiment design or writing. Use when you need a rapid field overview."
+    phases:
+      - literature-search
+      - literature-synthesize
+      - compile-package
+
+  - id: hypothesis-only
+    name: "Hypothesis Generation"
+    description: "Literature review through hypothesis generation — stops before experiment design. Useful for scoping a new research direction."
+    phases:
+      - literature-search
+      - literature-synthesize
+      - generate-hypotheses

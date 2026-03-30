@@ -1,0 +1,414 @@
+phases:
+  literature-search:
+    mode: agent
+    agent: literature-reviewer
+    directive: |
+      Read `input/research-brief.md` using the filesystem MCP to understand the research topic,
+      scope, model system, and any constraints specified by the researcher.
+
+      Conduct a systematic literature search for papers relevant to the research topic. Search across:
+      - PubMed for peer-reviewed articles (focus on last 10 years, seminal papers older)
+      - bioRxiv/medRxiv for relevant preprints
+      - Systematic reviews and meta-analyses as high-priority sources
+
+      For each paper found, extract and structure:
+      - title, authors (full list), year, journal, volume, pages, DOI, PMID (if available)
+      - study_type: one of [in_vitro, in_vivo, clinical, review, meta_analysis, computational]
+      - key_findings: array of specific, quantified findings (include effect sizes, p-values where reported)
+      - methodology: brief description of experimental approach
+      - model_system: cell lines, organisms, patient populations used
+      - sample_sizes: N for each group
+      - limitations: acknowledged limitations from the paper
+      - relevance_score: 1-5 rating for relevance to our research question
+      - conflicts_of_interest: any declared COI or industry funding
+
+      Target 20-40 papers. Prioritize reviews and meta-analyses, then primary research.
+
+      Write two output files:
+      1. `workspace/citations.json` — Array of citation objects matching the schema above
+      2. `workspace/search-summary.md` — Search strategy description, database queries used,
+         total results screened vs. included, coverage assessment
+
+      Ensure every citation has either a DOI or PMID. Do not fabricate citations.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  literature-synthesize:
+    mode: agent
+    agent: literature-reviewer
+    directive: |
+      Read the following files using filesystem MCP:
+      - `workspace/citations.json` (citation database from literature search)
+      - `workspace/search-summary.md` (search coverage)
+      - `input/research-brief.md` (research context)
+
+      Use the sequential-thinking MCP to systematically analyze the literature:
+
+      Step 1 — Thematic grouping: Group papers by subtopic/mechanism
+      Step 2 — Consensus mapping: For each claim, identify how many papers support vs. contradict it
+      Step 3 — Contradiction analysis: For any contested claims, assess study quality and likely explanation
+      Step 4 — Gap analysis: What questions remain unanswered? What methodologies are missing?
+      Step 5 — Trend identification: What directions is the field moving?
+      Step 6 — Relationship mapping: Which findings extend, contradict, or support each other?
+
+      Write two output files:
+      1. `workspace/literature-synthesis.json` — Structured synthesis with:
+         - themes: array of {theme_name, supporting_papers[], key_claim, confidence_level}
+         - contradictions: array of {claim, supporting_papers[], contradicting_papers[], assessment}
+         - knowledge_gaps: array of {gap_description, relevance_to_our_research, gap_type}
+         - trends: array of {trend_description, evidence_papers[]}
+      2. `workspace/literature-review.md` — Narrative literature review (1500-2500 words),
+         formatted as an introduction section draft with all claims cited by DOI/PMID
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  generate-hypotheses:
+    mode: agent
+    agent: hypothesis-generator
+    directive: |
+      Read the following files:
+      - `workspace/literature-synthesis.json`
+      - `workspace/literature-review.md`
+      - `input/research-brief.md`
+
+      Also read `input/prior-results/pilot-data.md` if it exists — prior data should directly
+      inform hypothesis specificity and predicted effect sizes.
+
+      Use sequential-thinking MCP to derive 2-4 testable hypotheses:
+
+      For each hypothesis, reason through:
+      1. What gap or contradiction in the literature motivates this?
+      2. What is the mechanistic basis for predicting this effect?
+      3. What would a positive result look like? A negative result?
+      4. How would this hypothesis be falsified?
+      5. Is this genuinely novel or does it recapitulate known findings?
+      6. Can it be tested with standard lab equipment in a reasonable timeframe?
+
+      Score each hypothesis:
+      - novelty: 1-5 (5 = completely new; 1 = already well established)
+      - feasibility: 1-5 (5 = can be done with common equipment; 1 = requires exotic methods)
+      - impact: 1-5 (5 = would change the field; 1 = incremental)
+      - combined_score: (novelty + feasibility + impact) / 3
+
+      Output `workspace/hypotheses.json` with schema:
+      {
+        "research_question": "...",
+        "hypotheses": [
+          {
+            "id": "H1",
+            "title": "Short title",
+            "null_hypothesis": "H0: ...",
+            "alternative_hypothesis": "H1: ...",
+            "mechanistic_reasoning": "...",
+            "supporting_citations": ["DOI1", "DOI2"],
+            "predicted_direction": "increase | decrease | no_change",
+            "model_system": "...",
+            "minimum_falsifiable_test": "...",
+            "scores": { "novelty": N, "feasibility": N, "impact": N, "combined": N }
+          }
+        ],
+        "recommended_primary": "H1",
+        "ranking_rationale": "..."
+      }
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  researcher-approval:
+    mode: manual
+    directive: |
+      The AI has completed the literature review and hypothesis generation phases.
+      Please review the following files before approving:
+
+      1. `workspace/search-summary.md` — Literature search coverage and strategy
+      2. `workspace/literature-review.md` — Narrative synthesis of the field
+      3. `workspace/literature-synthesis.json` — Structured gaps and contradictions
+      4. `workspace/hypotheses.json` — Proposed hypotheses with rankings
+
+      Questions to consider:
+      - Are the proposed hypotheses scientifically sound and worth pursuing?
+      - Does the literature review cover the key papers in your field?
+      - Is the primary recommended hypothesis the right choice?
+      - Should the research scope be narrowed or expanded?
+      - Are there domain-specific constraints the AI should know about?
+
+      If you want to modify the hypotheses, update `workspace/hypotheses.json` directly
+      or add notes to `input/researcher-notes.md` before approving.
+
+      Approve to proceed to experiment design. Reject to return to hypothesis generation.
+
+  design-experiment:
+    mode: agent
+    agent: experiment-designer
+    directive: |
+      Read the following files:
+      - `workspace/hypotheses.json` (approved hypotheses — focus on recommended_primary)
+      - `workspace/literature-synthesis.json` (methodologies used in the field)
+      - `workspace/citations.json` (papers to reference for protocol details)
+      - `input/research-brief.md` (constraints: lab capabilities, budget, timeline)
+      - `config/lab-equipment.yaml` (available equipment)
+      - `input/prior-results/pilot-data.md` (if exists — use to refine sample sizes)
+
+      If `input/researcher-notes.md` exists, read it for any researcher modifications.
+
+      Design a complete experiment for the primary hypothesis (H1) and at least one
+      secondary hypothesis. For each experiment:
+
+      Use sequential-thinking MCP to stress-test the design:
+      - "What confounders am I missing?"
+      - "Are my controls adequate?"
+      - "Would a skeptical reviewer accept this sample size justification?"
+      - "What could go wrong at each step?"
+
+      Write two output files:
+      1. `workspace/experiment-design.json` with schema:
+         {
+           "hypothesis_id": "H1",
+           "model_system": { "type": "...", "identifier": "...", "justification": "..." },
+           "independent_variables": [{ "name": "...", "manipulation": "...", "levels": [] }],
+           "dependent_variables": [{ "name": "...", "assay": "...", "instrument": "...", "units": "..." }],
+           "controls": [{ "type": "positive|negative|vehicle|isotype", "description": "..." }],
+           "sample_size": { "n_per_group": N, "n_groups": N, "total_n": N, "power_justification": "..." },
+           "randomization": "...",
+           "blinding": "...",
+           "protocol_steps": [{ "step": N, "action": "...", "timing": "...", "temperature": "...", "notes": "..." }],
+           "equipment": [{ "name": "...", "manufacturer": "...", "model": "...", "catalog": "..." }],
+           "reagents": [{ "name": "...", "vendor": "...", "catalog": "...", "concentration": "...", "lot_tracking": true }],
+           "biosafety_level": "BSL-1|BSL-2|BSL-3",
+           "institutional_approvals": [],
+           "timeline_days": N,
+           "technical_pitfalls": [{ "risk": "...", "mitigation": "..." }]
+         }
+      2. `workspace/protocol.md` — Human-readable bench protocol (step-by-step, formatted for a lab notebook)
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  statistical-plan:
+    mode: agent
+    agent: statistician
+    directive: |
+      Read the following files:
+      - `workspace/experiment-design.json`
+      - `workspace/hypotheses.json`
+      - `workspace/citations.json` (for effect size estimates from the literature)
+      - `config/statistical-defaults.yaml`
+
+      Use sequential-thinking MCP to reason through the analysis plan:
+      1. What is the data structure? (independent groups, repeated measures, paired?)
+      2. What distribution should the outcome variable follow? (normal, count, binary?)
+      3. Which test is most appropriate and why?
+      4. What effect size is realistic based on the literature?
+      5. Are there multiple comparisons? How should they be corrected?
+      6. What are the assumptions and how will I verify them?
+
+      Write two output files:
+      1. `workspace/statistical-plan.json` with schema:
+         {
+           "primary_endpoint": { "variable": "...", "test": "...", "alpha": 0.05, "power": 0.80, "effect_size": "...", "min_n": N },
+           "secondary_endpoints": [{ "variable": "...", "test": "...", "correction": "..." }],
+           "power_analysis": { "effect_size_source": "citation_DOI", "effect_size_value": N, "alpha": 0.05, "power": 0.80, "n_per_group": N },
+           "multiple_comparisons": { "strategy": "...", "justification": "...", "adjusted_alpha": N },
+           "assumption_checks": [{ "assumption": "...", "test": "...", "threshold": "..." }],
+           "missing_data": { "anticipated_rate": "...", "mechanism_assumption": "MCAR|MAR|MNAR", "strategy": "..." },
+           "visualizations": [{ "figure_id": "F1", "type": "...", "x_axis": "...", "y_axis": "...", "error_bars": "...", "overlay_data": true }],
+           "software": { "primary": "R 4.3.0", "packages": [{ "name": "...", "version": "...", "use": "..." }] },
+           "success_criteria": "..."
+         }
+      2. `workspace/analysis-protocol.md` — Human-readable analysis guide with rationale for every choice
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  methodology-review:
+    mode: agent
+    agent: peer-reviewer
+    directive: |
+      Read all the following files:
+      - `workspace/hypotheses.json`
+      - `workspace/experiment-design.json`
+      - `workspace/protocol.md`
+      - `workspace/statistical-plan.json`
+      - `workspace/analysis-protocol.md`
+      - `workspace/literature-synthesis.json`
+      - `config/lab-equipment.yaml`
+      - `config/statistical-defaults.yaml`
+
+      Use sequential-thinking MCP to conduct a systematic methodology review.
+
+      Evaluate across these dimensions:
+      1. CONTROLS: Are positive/negative/vehicle controls adequate? Any missing controls?
+      2. SAMPLE SIZE: Is N justified? Is the power calculation realistic given the literature?
+      3. STATISTICAL TESTS: Are the chosen tests appropriate for the data type and distribution?
+      4. CONFOUNDERS: What variables could confound the results? Are they controlled?
+      5. REPRODUCIBILITY: Could another lab reproduce this exactly from the protocol?
+      6. HYPOTHESIS ALIGNMENT: Does the experiment actually test the stated hypothesis?
+      7. ETHICAL: Are BSL requirements correct? Does this need IACUC/IRB approval?
+      8. FEASIBILITY: Does the equipment list match what's declared available?
+
+      Write `workspace/methodology-review.json` with schema:
+      {
+        "verdict": "advance | rework | fail",
+        "overall_score": N,
+        "dimension_scores": { "controls": N, "sample_size": N, "statistics": N, "reproducibility": N, "hypothesis_alignment": N },
+        "critical_issues": [{ "issue": "...", "severity": "critical|major|minor", "suggested_fix": "..." }],
+        "strengths": [],
+        "feedback_for_designer": "..."
+      }
+
+      Verdict criteria:
+      - advance: No critical issues, overall_score >= 7/10
+      - rework: Has fixable issues (major but not fundamental), overall_score 4-6
+      - fail: Fundamental problems (wrong model system, hypothesis untestable, severe statistical error), overall_score < 4
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, reasoning]
+
+  draft-paper:
+    mode: agent
+    agent: paper-writer
+    directive: |
+      Read all workspace artifacts and configuration:
+      - `workspace/literature-review.md`
+      - `workspace/literature-synthesis.json`
+      - `workspace/citations.json`
+      - `workspace/hypotheses.json`
+      - `workspace/experiment-design.json`
+      - `workspace/protocol.md`
+      - `workspace/statistical-plan.json`
+      - `workspace/analysis-protocol.md`
+      - `workspace/methodology-review.json` (if exists — reviewer may have useful framing)
+      - `config/journal-style.yaml`
+      - `templates/manuscript-template.md`
+      - `input/research-brief.md`
+
+      Draft a complete manuscript with all sections:
+
+      **Abstract** (structured, ≤250 words): Background (2-3 sentences), Objective (1 sentence),
+      Methods (2-3 sentences), Expected Results (2 sentences), Significance (1-2 sentences)
+
+      **Introduction** (~600 words): Broad context → specific problem → knowledge gap →
+      your approach → stated aims. Every factual claim gets a citation.
+
+      **Methods** (~800 words): Written for reproduction. Reference exact protocol steps
+      from experiment-design.json. Statistical Methods subsection references statistical-plan.json.
+
+      **Expected Results** (~500 words): For each aim/hypothesis, predict outcomes with reasoning.
+      Reference each planned figure (Figure 1A, 2B, etc.). Include Table 1 for demographic/baseline data.
+
+      **Discussion** (~700 words): Interpret expected results in the context of the literature.
+      Address limitations honestly (at least 3 real limitations). Future directions.
+      Broader significance statement.
+
+      **References**: Format per journal-style.yaml. Every in-text citation must appear here.
+
+      Write two output files:
+      1. `workspace/manuscript-draft.md` — Complete manuscript in Markdown
+      2. `workspace/figures-plan.json` — Planned figures: [{ "id": "F1", "title": "...", "type": "...", "description": "...", "data_source": "..." }]
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  peer-review:
+    mode: agent
+    agent: peer-reviewer
+    directive: |
+      Read the complete manuscript and all supporting artifacts:
+      - `workspace/manuscript-draft.md`
+      - `workspace/figures-plan.json`
+      - `workspace/citations.json`
+      - `workspace/hypotheses.json`
+      - `workspace/experiment-design.json`
+      - `workspace/statistical-plan.json`
+      - `workspace/literature-synthesis.json`
+      - `config/journal-style.yaml`
+
+      Use sequential-thinking MCP to conduct a comprehensive peer review.
+
+      Evaluate:
+      1. SCIENTIFIC ACCURACY: Are all factual claims supported by cited literature?
+         Are effect sizes and statistics reported accurately?
+      2. INTERNAL CONSISTENCY: Do methods match the statistical analysis plan?
+         Do citations in the text match the citations.json database?
+         Do claims in the discussion follow from the expected results?
+      3. METHODS CLARITY: Is the methods section reproducible?
+         Are all reagents/instruments specified?
+      4. CITATION QUALITY: Are key papers in the field cited?
+         Any overclaiming relative to cited evidence?
+      5. WRITING QUALITY: Is the narrative logical and well-structured?
+         Is the abstract within word limits? Is the language precise?
+      6. FIGURES: Do the planned figures appropriately visualize the expected results?
+         Are there any redundant or missing figures?
+      7. JOURNAL FIT: Does the manuscript meet the target journal's format requirements?
+
+      Score each section: Abstract (1-10), Introduction (1-10), Methods (1-10),
+      Expected Results (1-10), Discussion (1-10), References (1-10)
+
+      Write `workspace/peer-review.json` with schema:
+      {
+        "verdict": "advance | rework | fail",
+        "section_scores": { "abstract": N, "introduction": N, "methods": N, "expected_results": N, "discussion": N, "references": N },
+        "overall_score": N,
+        "critical_issues": [{ "section": "...", "issue": "...", "severity": "major|minor", "suggested_fix": "..." }],
+        "strengths": [],
+        "feedback_for_writer": "..."
+      }
+
+      Verdict criteria:
+      - advance: overall_score >= 7, no major issues
+      - rework: fixable writing/structure issues, overall_score 4-6
+      - fail: fundamental scientific errors or hypothesis invalidated by literature, overall_score < 4
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, reasoning]
+
+  compile-package:
+    mode: command
+    command:
+      program: bash
+      args:
+        - "-c"
+        - |
+          set -e
+          mkdir -p output workspace
+
+          # Copy primary outputs
+          cp workspace/manuscript-draft.md output/manuscript.md 2>/dev/null || true
+          cp workspace/literature-review.md output/literature-review.md 2>/dev/null || true
+          cp workspace/protocol.md output/bench-protocol.md 2>/dev/null || true
+          cp workspace/analysis-protocol.md output/analysis-protocol.md 2>/dev/null || true
+          cp workspace/citations.json output/references.json 2>/dev/null || true
+
+          # Build research package JSON
+          node -e "
+          const fs = require('fs');
+          const pkg = {
+            generated_at: new Date().toISOString(),
+            research_question: JSON.parse(fs.readFileSync('workspace/hypotheses.json','utf8')).research_question || 'Unknown',
+            hypotheses: JSON.parse(fs.readFileSync('workspace/hypotheses.json','utf8')).hypotheses || [],
+            citation_count: JSON.parse(fs.readFileSync('workspace/citations.json','utf8')).length || 0,
+            files: {
+              manuscript: 'output/manuscript.md',
+              literature_review: 'output/literature-review.md',
+              bench_protocol: 'output/bench-protocol.md',
+              analysis_protocol: 'output/analysis-protocol.md',
+              references: 'output/references.json',
+              figures_plan: 'workspace/figures-plan.json'
+            }
+          };
+          fs.writeFileSync('output/research-package.json', JSON.stringify(pkg, null, 2));
+          " 2>/dev/null || echo '{"generated_at":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'","status":"compiled"}' > output/research-package.json
+
+          # Manifest
+          echo '{"status":"complete","outputs":["manuscript.md","literature-review.md","bench-protocol.md","analysis-protocol.md","references.json","research-package.json"]}' > output/manifest.json
+
+          echo "Research package compiled to output/"
+          ls -la output/
+      cwd_mode: project_root
+      timeout_secs: 60

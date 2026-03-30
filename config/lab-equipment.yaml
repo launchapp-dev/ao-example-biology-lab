@@ -1,0 +1,149 @@
+# Available Lab Equipment Configuration
+# The experiment-designer agent reads this to constrain what protocols are feasible.
+# Update this to match your actual lab capabilities.
+
+cell_culture:
+  - name: "Biosafety Cabinet Class II Type A2"
+    manufacturer: "Thermo Scientific"
+    model: "1300 Series A2"
+    quantity: 2
+    biosafety_level: BSL-2
+  - name: "CO2 Incubator"
+    manufacturer: "Thermo Scientific"
+    model: "Heracell VIOS 160i"
+    specs: "37°C, 5% CO2, humidified"
+    quantity: 3
+  - name: "Liquid Nitrogen Storage"
+    manufacturer: "Taylor-Wharton"
+    model: "CX34"
+    capacity: "34L, ~3000 vials"
+    quantity: 2
+  - name: "Centrifuge (benchtop)"
+    manufacturer: "Eppendorf"
+    model: "5810R"
+    specs: "up to 15,000 × g, temperature-controlled, swinging bucket + fixed angle rotors"
+    quantity: 2
+  - name: "Microcentrifuge"
+    manufacturer: "Eppendorf"
+    model: "5425R"
+    specs: "up to 21,130 × g, refrigerated"
+    quantity: 4
+
+flow_cytometry:
+  - name: "Flow Cytometer (analyzer)"
+    manufacturer: "BD Biosciences"
+    model: "BD FACSymphony A3"
+    channels: 14
+    lasers: [405nm, 488nm, 561nm, 638nm]
+    throughput: "high (96-well plate compatible)"
+    quantity: 1
+  - name: "Cell Sorter"
+    manufacturer: "BD Biosciences"
+    model: "BD FACSAria Fusion"
+    channels: 12
+    sort_modes: [single-cell, bulk, index]
+    quantity: 1
+
+microscopy:
+  - name: "Confocal Microscope"
+    manufacturer: "Leica"
+    model: "Leica SP8"
+    lasers: [405nm, 488nm, 552nm, 638nm]
+    objectives: [10x, 20x, 40x oil, 63x oil]
+    quantity: 1
+  - name: "Fluorescence Widefield Microscope"
+    manufacturer: "Leica"
+    model: "DMi8"
+    channels: DAPI, GFP, Texas Red, Cy5
+    quantity: 2
+  - name: "Live Cell Imaging System"
+    manufacturer: "Essen BioScience"
+    model: "IncuCyte S3"
+    quantity: 1
+    notes: "Can run confluence, scratch wound, apoptosis assays continuously"
+
+molecular_biology:
+  - name: "qPCR Machine"
+    manufacturer: "Bio-Rad"
+    model: "CFX384 Touch"
+    wells: 384
+    quantity: 2
+  - name: "ddPCR System"
+    manufacturer: "Bio-Rad"
+    model: "QX200"
+    quantity: 1
+  - name: "Bioanalyzer"
+    manufacturer: "Agilent"
+    model: "2100 Bioanalyzer"
+    applications: [RNA quality, DNA sizing, protein sizing]
+    quantity: 1
+  - name: "Nanodrop Spectrophotometer"
+    manufacturer: "Thermo Scientific"
+    model: "NanoDrop One"
+    quantity: 3
+  - name: "PCR Thermal Cycler"
+    manufacturer: "Bio-Rad"
+    model: "C1000 Touch"
+    quantity: 4
+  - name: "Gel Electrophoresis System"
+    manufacturer: "Bio-Rad"
+    manufacturer_note: "Full suite including power supply, gel boxes"
+    quantity: 6
+
+protein_analysis:
+  - name: "Western Blot System"
+    manufacturer: "Bio-Rad"
+    model: "ChemiDoc MP Imaging System"
+    quantity: 2
+  - name: "ELISA Reader (plate reader)"
+    manufacturer: "BioTek"
+    model: "Synergy H1"
+    modes: [absorbance, fluorescence, luminescence]
+    quantity: 2
+  - name: "Protein Gel System"
+    manufacturer: "Bio-Rad"
+    model: "Mini-PROTEAN Tetra System"
+    quantity: 4
+  - name: "Mass Spectrometer"
+    manufacturer: "Thermo Scientific"
+    model: "Orbitrap Eclipse Tribrid"
+    available: "via core facility (book 2 weeks in advance)"
+    quantity: 1
+
+next_generation_sequencing:
+  - name: "Sequencer"
+    manufacturer: "Illumina"
+    model: "NextSeq 2000"
+    available: "via core facility"
+    typical_turnaround: "5-7 business days"
+    typical_cost_per_sample: "$150-300 depending on depth"
+  - name: "Sequencer (long-read)"
+    manufacturer: "Oxford Nanopore"
+    model: "MinION Mk1C"
+    available: "in-house"
+    quantity: 1
+
+animal_facility:
+  available: true
+  species_approved: [Mus musculus, Rattus norvegicus]
+  bsl_approved: BSL-2
+  germ_free_available: true
+  gnotobiotic_available: true
+  notes: "IACUC approval required for all in vivo work. Contact facility 4 weeks before start."
+
+computational:
+  - name: "HPC Cluster"
+    description: "Institutional HPC cluster with 500 nodes, 40TB storage"
+    access: "via IT request (1-week turnaround)"
+    software_available: [R, Python, MATLAB, Nextflow, Snakemake]
+  - name: "Workstations"
+    specs: "64GB RAM, 16-core, 2TB NVMe"
+    quantity: 4
+    software: [R 4.3.0, Python 3.11, RStudio, Jupyter]
+
+constraints:
+  biosafety_max: BSL-2   # BSL-3 work requires off-site collaboration
+  animal_models: "Mouse and rat approved; primate requires separate application"
+  human_samples: "Requires IRB approval; contact research office 6-8 weeks in advance"
+  radioactivity: "No hot lab — no radioisotope protocols"
+  crispr_in_vivo: "Approved; requires 3-month notice for custom sgRNA synthesis"
